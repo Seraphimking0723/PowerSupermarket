@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>看不見的超能力｜技能交換配對＋私訊區</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+    :root{
+      --bg:#f3f6f2; --panel:#ffffff; --deep:#173c2d; --deep-2:#0f2d21; --soft:#dce9df;
+      --text:#183126; --muted:#5c7066; --line:#e4ece6; --shadow:0 16px 40px rgba(18,48,35,.08);
+      --success:#2f6b50; --chat-me:#173c2d; --chat-other:#eef4ef;
+    }
+    body{
+      background: radial-gradient(circle at top right, rgba(223,236,227,.85), transparent 28%), linear-gradient(180deg, #f7faf7 0%, var(--bg) 100%);
+      color: var(--text);
+    }
+    .app{ display:flex; min-height:100vh; }
+    .sidebar{
+      width:290px; background:linear-gradient(180deg,#183d2e 0%,#10291f 100%); color:#fff; padding:24px 18px;
+      position:fixed; top:0; left:0; bottom:0; overflow-y:auto; box-shadow:6px 0 24px rgba(0,0,0,.12); z-index:10;
+    }
+    .brand{
+      margin-bottom:28px; padding:18px 16px; border:1px solid rgba(255,255,255,.1); border-radius:22px;
+      background:rgba(255,255,255,.06); backdrop-filter:blur(8px);
+    }
+    .brand h1{ font-size:1.5rem; line-height:1.4; margin-bottom:10px; }
+    .brand p{ font-size:.92rem; color:rgba(255,255,255,.8); line-height:1.8; }
+    .menu-title{ font-size:.82rem; letter-spacing:1.5px; color:#b8d2c0; margin:18px 8px 10px; }
+    .nav-list{ list-style:none; display:flex; flex-direction:column; gap:10px; }
+    .nav-link{
+      display:block; text-decoration:none; color:#f5fbf7; padding:14px 16px; border-radius:18px; transition:.25s ease;
+      font-size:1rem; font-weight:700; border:1px solid transparent;
+    }
+    .nav-link small{ display:block; font-weight:400; opacity:.72; margin-top:4px; font-size:.84rem; }
+    .nav-link:hover{ background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.08); transform:translateX(2px); }
+    .nav-link.active{
+      background:linear-gradient(135deg,#e5efe8,#d8e6db); color:#143224; box-shadow:0 10px 20px rgba(0,0,0,.12);
+    }
+    .main{ margin-left:290px; width:calc(100% - 290px); padding:34px; }
+    .hero{
+      background:radial-gradient(circle at 15% 20%, rgba(255,255,255,.52), transparent 22%), linear-gradient(135deg,#dfece2 0%,#f9fbf9 45%,#edf5ef 100%);
+      border:1px solid rgba(255,255,255,.7); border-radius:30px; padding:34px; margin-bottom:24px; box-shadow:var(--shadow);
+    }
+    .hero h2{ font-size:clamp(1.9rem,4vw,2.8rem); line-height:1.15; color:var(--deep); margin-bottom:14px; }
+    .hero p{ color:#486256; line-height:1.9; font-size:1rem; max-width:880px; }
+    .hero-note{
+      margin-top:18px; display:inline-block; padding:10px 14px; border-radius:999px; background:rgba(23,60,45,.08);
+      color:var(--deep); font-weight:800; font-size:.92rem;
+    }
+    .grid-2{ display:grid; grid-template-columns:1.1fr .9fr; gap:22px; margin-bottom:22px; }
+    .card{
+      background:rgba(255,255,255,.94); border:1px solid var(--line); border-radius:26px; padding:28px; box-shadow:var(--shadow);
+    }
+    .card h3{ font-size:1.35rem; color:var(--deep); margin-bottom:14px; }
+    .card p{ color:#53685d; line-height:1.9; margin-bottom:10px; }
+    .tag{
+      display:inline-block; padding:7px 13px; border-radius:999px; background:var(--soft); color:#1d4735;
+      font-size:.84rem; font-weight:800; margin-bottom:14px;
+    }
+    .form-grid{ display:grid; gap:16px; margin-top:10px; }
+    .form-group label{ display:block; font-weight:700; color:#163928; margin-bottom:8px; }
+    .form-group input,.form-group textarea{
+      width:100%; border:1px solid #d4e0d7; background:#fbfdfb; border-radius:14px; padding:12px 14px; font-size:1rem; outline:none;
+    }
+    .form-group textarea{ min-height:120px; resize:vertical; }
+    .post-wall{ display:grid; gap:18px; margin-top:18px; }
+    .post-card{
+      background:#fff; border-radius:22px; padding:22px; box-shadow:0 8px 22px rgba(0,0,0,.05); border:1px solid #edf2ee;
+    }
+    .post-meta{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
+    .badge{
+      display:inline-block; background:#e7f0ea; color:#204c39; padding:6px 11px; border-radius:999px; font-size:.82rem; font-weight:700;
+    }
+    .owner-badge{ background:#fff5dc; color:#7b5f15; }
+    .post-card h4{ color:var(--deep); margin-bottom:8px; font-size:1.08rem; }
+    .post-card p{ margin-bottom:14px; color:#53685d; line-height:1.85; }
+    .action-row{ display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+    .btn{
+      border:none; background:var(--deep); color:#fff; padding:11px 16px; border-radius:14px; font-weight:800; cursor:pointer; transition:.2s ease;
+    }
+    .btn:hover{ background:var(--deep-2); transform:translateY(-1px); }
+    .btn.light{ background:#dce9df; color:var(--deep); }
+    .btn.light:hover{ background:#cfded3; }
+    .btn.accept{ background:var(--success); }
+    .btn.accept:hover{ background:#23543d; }
+    .responses{
+      margin-top:16px; border-top:1px dashed #d8e3dc; padding-top:16px; display:grid; gap:12px;
+    }
+    .response-card{
+      background:#f7faf8; border:1px solid #e2ebe5; border-radius:18px; padding:16px;
+    }
+    .response-top{
+      display:flex; justify-content:space-between; gap:12px; align-items:flex-start; margin-bottom:8px;
+    }
+    .response-card h5{ font-size:.97rem; color:var(--deep); margin-bottom:6px; }
+    .response-card p{ margin-bottom:10px; line-height:1.8; color:#53685d; }
+    .match-status{
+      margin-top:14px; padding:14px 16px; border-radius:16px; background:#eef7f1; color:var(--success);
+      font-weight:800; border:1px solid #d6e8dd; display:none;
+    }
+    .match-status.show{ display:block; }
+    .private-room{
+      margin-top:14px; display:none; border:1px solid #d6e8dd; border-radius:20px; overflow:hidden; background:#fcfefd;
+    }
+    .private-room.show{ display:block; }
+    .private-room-header{
+      padding:16px 18px; background:linear-gradient(135deg,#edf6ef,#f8fbf9); border-bottom:1px solid #e0ebe3;
+    }
+    .private-room-header strong{ display:block; color:var(--deep); margin-bottom:4px; font-size:1rem; }
+    .private-room-header span{ color:var(--muted); font-size:.92rem; line-height:1.7; }
+    .chat-messages{
+      padding:16px; display:grid; gap:12px; max-height:300px; overflow-y:auto; background:linear-gradient(180deg,#fbfdfb 0%,#f5faf6 100%);
+    }
+    .message{
+      max-width:78%; padding:12px 14px; border-radius:18px; line-height:1.8; font-size:.95rem; box-shadow:0 6px 14px rgba(0,0,0,.04);
+    }
+    .message.other{ background:var(--chat-other); color:var(--text); justify-self:start; border-top-left-radius:6px; }
+    .message.me{ background:var(--chat-me); color:#fff; justify-self:end; border-top-right-radius:6px; }
+    .chat-form{
+      border-top:1px solid #e0ebe3; padding:14px; display:grid; grid-template-columns:1fr auto; gap:10px; background:#fff;
+    }
+    .chat-form input{
+      width:100%; border:1px solid #d4e0d7; border-radius:14px; padding:12px 14px; font-size:.96rem; outline:none; background:#fbfdfb;
+    }
+    .flow-box{ margin-top:18px; padding:18px; border-radius:20px; background:#f7faf8; border:1px solid #e2ebe5; }
+    .flow-box ol{ padding-left:1.2rem; color:#53685d; line-height:1.9; }
+    .mini-note{ margin-top:12px; font-size:.92rem; color:#65796e; line-height:1.8; }
+    @media (max-width:1100px){ .grid-2{ grid-template-columns:1fr; } }
+    @media (max-width:860px){
+      .sidebar{ position:relative; width:100%; height:auto; }
+      .main{ margin-left:0; width:100%; padding:20px; }
+      .app{ flex-direction:column; }
+      .hero,.card{ padding:22px; }
+      .response-top{ flex-direction:column; }
+      .chat-form{ grid-template-columns:1fr; }
+      .message{ max-width:90%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>看不見的超能力</h1>
+        <p>一個可以匿名參與的陪伴與交換平台，讓每個人都能安心開口，慢慢建立連結。</p>
+      </div>
+      <div class="menu-title">平台頁面</div>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="index.html">首頁總覽<small>/ home</small></a></li>
+        <li><a class="nav-link active" href="skill-match.html">技能交換配對 Skill Match<small>/ skill-match</small></a></li>
+        <li><a class="nav-link" href="buddy-alliance.html">陪伴者同盟 Buddy Alliance<small>/ buddy-alliance</small></a></li>
+        <li><a class="nav-link" href="superpower-map.html">超能力地圖<small>/ superpower-map</small></a></li>
+        <li><a class="nav-link" href="resource-market.html">資源交換市集<small>/ resource-market</small></a></li>
+        <li><a class="nav-link" href="transformation-kit.html">變身工具包 Transformation Kit<small>/ transformation-kit</small></a></li>
+      </ul>
+    </aside>
+
+    <main class="main">
+      <section class="hero">
+        <h2>配對成功之後<br>就進入專屬私訊區</h2>
+        <p>
+          這版把流程補完整了。對方先匿名回應，原發文者按下「接受配對」後，
+          該貼文下方會直接展開一個私訊區，讓兩個人可以先在站內慢慢聊，再決定要不要交換更多資訊。
+        </p>
+        <div class="hero-note">展示流程：發文 → 匿名回應 → 接受配對 → 展開私訊區</div>
+      </section>
+
+      <section class="grid-2">
+        <div class="card">
+          <span class="tag">Skill Match ＋ 私訊展示版</span>
+          <h3>匿名技能交換貼文牆</h3>
+          <p>現在不是只停在配對成功提示了。配對一成立，下面就會打開私訊區，整個體驗會更完整。</p>
+
+          <div class="post-wall" id="skillPostWall">
+            <article class="post-card" data-owner="true">
+              <div class="post-meta">
+                <span class="badge">匿名代號｜晚風收集者</span>
+                <span class="badge">英文口說</span>
+                <span class="badge owner-badge">示範：原PO可接受配對</span>
+              </div>
+              <h4>想找人一起練英文口說</h4>
+              <p>希望一週一次，輕鬆聊天也可以，不需要太正式。如果你也想慢慢練習口說，可以先匿名跟我說說看。</p>
+
+              <div class="action-row">
+                <button class="btn light respond-btn">我要配對</button>
+              </div>
+
+              <div class="responses">
+                <div class="response-card">
+                  <div class="response-top">
+                    <div>
+                      <h5>匿名回應｜雨天筆記本</h5>
+                      <p>我不太敢直接開口，但我願意每週找時間一起練，主題可以先從日常聊天開始。</p>
+                    </div>
+                    <button class="btn accept accept-btn">接受配對</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="match-status">配對成功：你們已經互相同意，現在可以先在站內私訊慢慢聊。</div>
+
+              <div class="private-room">
+                <div class="private-room-header">
+                  <strong>專屬私訊區｜晚風收集者 × 雨天筆記本</strong>
+                  <span>先用匿名代號聊天就好，不急著交換真實資訊。</span>
+                </div>
+                <div class="chat-messages">
+                  <div class="message other">嗨，我想先從簡單日常英文開始，可以嗎？</div>
+                  <div class="message me">可以呀，我們可以先聊今天過得怎麼樣，慢慢來就好。</div>
+                </div>
+                <form class="chat-form">
+                  <input type="text" placeholder="輸入你想傳送的訊息..." />
+                  <button type="submit" class="btn">送出訊息</button>
+                </form>
+              </div>
+            </article>
+
+            <article class="post-card" data-owner="false">
+              <div class="post-meta">
+                <span class="badge">匿名代號｜修理系星人</span>
+                <span class="badge">電腦小幫手</span>
+              </div>
+              <h4>我可以幫忙處理文書排版與簡單電腦問題</h4>
+              <p>如果你卡在報告排版、軟體安裝或基本操作，我可以陪你慢慢處理。</p>
+              <div class="action-row">
+                <button class="btn light respond-btn">我要配對</button>
+              </div>
+              <div class="responses"></div>
+              <div class="match-status">配對成功：你們已經互相同意，現在可以先在站內私訊慢慢聊。</div>
+              <div class="private-room"></div>
+            </article>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="tag">新增匿名發文</span>
+          <h3>發布你的技能或需求</h3>
+          <form id="skillForm" class="form-grid">
+            <div class="form-group">
+              <label for="skillNickname">匿名代號</label>
+              <input id="skillNickname" type="text" placeholder="例如：會修東西的人" required />
+            </div>
+            <div class="form-group">
+              <label for="skillTag">技能或需求標籤</label>
+              <input id="skillTag" type="text" placeholder="例如：剪片 教英文 排版 陪練口說" required />
+            </div>
+            <div class="form-group">
+              <label for="skillTitle">標題</label>
+              <input id="skillTitle" type="text" placeholder="例如：我可以幫你修簡單的電腦問題" required />
+            </div>
+            <div class="form-group">
+              <label for="skillDesc">內容</label>
+              <textarea id="skillDesc" placeholder="寫下你想提供的幫助，或你現在需要的支持" required></textarea>
+            </div>
+            <button type="submit" class="btn">送出匿名發文</button>
+          </form>
+
+          <div class="flow-box">
+            <strong style="display:block;color:#173c2d;margin-bottom:10px;">這版新增了什麼</strong>
+            <ol>
+              <li>原本的匿名回應與接受配對保留。</li>
+              <li>一旦接受配對，該貼文下方會展開私訊區。</li>
+              <li>雙方可以直接在站內傳送簡單訊息。</li>
+              <li>這樣就不會只停在成功提示，流程更完整。</li>
+            </ol>
+          </div>
+
+          <p class="mini-note">
+            這仍然是前端展示版，所以私訊內容只存在當前頁面。之後如果要做真正平台，再接資料庫、通知、聊天室列表與封鎖機制。
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function bindChatForm(room) {
+      const form = room.querySelector(".chat-form");
+      const input = room.querySelector("input");
+      const messages = room.querySelector(".chat-messages");
+      if (!form || !input || !messages) return;
+
+      form.addEventListener("submit", function(e) {
+        e.preventDefault();
+        const value = input.value.trim();
+        if (!value) return;
+
+        const bubble = document.createElement("div");
+        bubble.className = "message me";
+        bubble.textContent = value;
+        messages.appendChild(bubble);
+        messages.scrollTop = messages.scrollHeight;
+        input.value = "";
+      });
+    }
+
+    function buildPrivateRoom(postCard, postOwnerName, responderName) {
+      const room = postCard.querySelector(".private-room");
+      if (!room) return;
+
+      if (!room.innerHTML.trim()) {
+        room.innerHTML = `
+          <div class="private-room-header">
+            <strong>專屬私訊區｜${escapeHtml(postOwnerName)} × ${escapeHtml(responderName)}</strong>
+            <span>先用匿名代號聊天就好，不急著交換真實資訊。</span>
+          </div>
+          <div class="chat-messages">
+            <div class="message other">嗨，我很高興你願意接受配對，我們可以先慢慢聊。</div>
+            <div class="message me">好呀，先從簡單的自我介紹開始也可以。</div>
+          </div>
+          <form class="chat-form">
+            <input type="text" placeholder="輸入你想傳送的訊息..." />
+            <button type="submit" class="btn">送出訊息</button>
+          </form>
+        `;
+        bindChatForm(room);
+      } else {
+        const title = room.querySelector(".private-room-header strong");
+        if (title) title.textContent = `專屬私訊區｜${postOwnerName} × ${responderName}`;
+      }
+
+      room.classList.add("show");
+    }
+
+    function activateMatch(postCard, acceptBtn, responderName) {
+      const matchStatus = postCard.querySelector(".match-status");
+      const firstBadge = postCard.querySelector(".post-meta .badge");
+      const postOwnerName = firstBadge ? firstBadge.textContent.replace("匿名代號｜", "").trim() : "原PO";
+
+      if (matchStatus) matchStatus.classList.add("show");
+      if (acceptBtn) {
+        acceptBtn.textContent = "已接受";
+        acceptBtn.disabled = true;
+        acceptBtn.style.opacity = "0.7";
+        acceptBtn.style.cursor = "default";
+      }
+
+      buildPrivateRoom(postCard, postOwnerName, responderName);
+    }
+
+    function bindResponseAcceptButton(postCard, button) {
+      button.addEventListener("click", function() {
+        const responseCard = button.closest(".response-card");
+        const title = responseCard ? responseCard.querySelector("h5") : null;
+        const responderName = title ? title.textContent.replace("匿名回應｜", "").trim() : "匿名使用者";
+        activateMatch(postCard, button, responderName);
+      });
+    }
+
+    function bindPostActions(postCard) {
+      const respondBtn = postCard.querySelector(".respond-btn");
+      const responsesContainer = postCard.querySelector(".responses");
+
+      if (respondBtn) {
+        respondBtn.addEventListener("click", function() {
+          const responderName = prompt("請輸入你的匿名代號");
+          if (!responderName || !responderName.trim()) return;
+
+          const message = prompt("你想對對方說什麼？");
+          if (!message || !message.trim()) return;
+
+          const responseCard = document.createElement("div");
+          responseCard.className = "response-card";
+
+          const isOwner = postCard.dataset.owner === "true";
+          responseCard.innerHTML = `
+            <div class="response-top">
+              <div>
+                <h5>匿名回應｜${escapeHtml(responderName.trim())}</h5>
+                <p>${escapeHtml(message.trim())}</p>
+              </div>
+              ${isOwner ? '<button class="btn accept accept-btn">接受配對</button>' : ''}
+            </div>
+          `;
+
+          responsesContainer.prepend(responseCard);
+
+          const acceptBtn = responseCard.querySelector(".accept-btn");
+          if (acceptBtn) bindResponseAcceptButton(postCard, acceptBtn);
+        });
+      }
+
+      postCard.querySelectorAll(".accept-btn").forEach(function(btn) {
+        bindResponseAcceptButton(postCard, btn);
+      });
+
+      const privateRoom = postCard.querySelector(".private-room");
+      if (privateRoom && privateRoom.innerHTML.trim()) bindChatForm(privateRoom);
+    }
+
+    document.querySelectorAll(".post-card").forEach(function(post) {
+      bindPostActions(post);
+    });
+
+    const skillForm = document.getElementById("skillForm");
+    const skillPostWall = document.getElementById("skillPostWall");
+
+    skillForm.addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const nickname = document.getElementById("skillNickname").value.trim();
+      const tag = document.getElementById("skillTag").value.trim();
+      const title = document.getElementById("skillTitle").value.trim();
+      const desc = document.getElementById("skillDesc").value.trim();
+
+      if (!nickname || !tag || !title || !desc) return;
+
+      const post = document.createElement("article");
+      post.className = "post-card";
+      post.dataset.owner = "true";
+      post.innerHTML = `
+        <div class="post-meta">
+          <span class="badge">匿名代號｜${escapeHtml(nickname)}</span>
+          <span class="badge">${escapeHtml(tag)}</span>
+          <span class="badge owner-badge">新發文：你是原PO</span>
+        </div>
+        <h4>${escapeHtml(title)}</h4>
+        <p>${escapeHtml(desc)}</p>
+        <div class="action-row">
+          <button class="btn light respond-btn">我要配對</button>
+        </div>
+        <div class="responses"></div>
+        <div class="match-status">配對成功：你們已經互相同意，現在可以先在站內私訊慢慢聊。</div>
+        <div class="private-room"></div>
+      `;
+
+      skillPostWall.prepend(post);
+      bindPostActions(post);
+      skillForm.reset();
+    });
+  </script>
+</body>
+</html>
